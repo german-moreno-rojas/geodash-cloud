@@ -1,9 +1,11 @@
 import bcrypt from 'bcrypt';
 
-export const hashPassword = async (password) => {
-  return bcrypt.hash(password, 10);
-};
+const ROUNDS = 10;
 
-export const comparePassword = async (password, hash) => {
+export async function hashPassword(password) {
+  return bcrypt.hash(password, ROUNDS);
+}
+
+export async function comparePassword(password, hash) {
   return bcrypt.compare(password, hash);
-};
+}

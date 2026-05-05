@@ -1,32 +1,66 @@
 import pool from '../config/db.js';
+import { rollDice } from '../utils/dice.js';
 
-const roll = () => Math.floor(Math.random() * 6) + 1;
+export async function placeBet(userId, amount) {
+  const client = await pool.connect();
 
-export const placeBet = async (userId, amount) => {
-  const player = roll();
-  const house = roll();
+  try {
+    await client.query('BEGIN');
 
-  const userRes = await pool.query(
-    `SELECT coins FROM users WHERE id=$1`,
-    [userId]
-  );
+    // SELECT FOR UPDATE — bloquea la fila del usuario durante la transacción
+    // Evita race condition: dos apuestas simultáneas no pueden leer el mismo saldo
+    const userRes = await client.query(
+      `SELECT id, coins FROM users WHERE id = $1 FOR UPDATE`,
+      [userId]
+    );
 
-  const coins = userRes.rows[0].coins;
-  if (coins < amount) throw new Error('Fondos insuficientes');
+    const user = userRes.rows[0];
 
-  const won = player > house;
-  const newCoins = won ? coins + amount : coins - amount;
+    if (!user) {
+      throw Object.assign(new Error('Usuario no encontrado'), { status: 404 });
+    }
 
-  await pool.query(
-    `UPDATE users SET coins=$1 WHERE id=$2`,
-    [newCoins, userId]
-  );
+    if (user.coins < amount) {
+      throw Object.assign(new Error('Fondos insuficientes'), { status: 400 });
+    }
 
-  return {
-    player_dice: player,
-    house_dice: house,
-    won,
-    amount,
-    coins_after: newCoins,
-  };
-};
+    const playerDice = rollDice();
+    const houseDice  = rollDice();
+    const won        = playerDice > houseDice;
+
+    const coinsBefore = user.coins;
+    const coinsAfter  = won
+      ? user.coins + amount   // gana: recupera lo apostado + gana lo mismo
+      : user.coins - amount;  // pierde: se descuenta lo apostado
+
+    // Actualizar saldo
+    await client.query(
+      `UPDATE users SET coins = $1 WHERE id = $2`,
+      [coinsAfter, userId]
+    );
+
+    // Guardar historial de apuesta
+    await client.query(
+      `INSERT INTO bets (user_id, amount, player_dice, house_dice, won, coins_before, coins_after)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [userId, amount, playerDice, houseDice, won, coinsBefore, coinsAfter]
+    );
+
+    await client.query('COMMIT');
+
+    return {
+      player_dice:  playerDice,
+      house_dice:   houseDice,
+      won,
+      amount,
+      coins_before: coinsBefore,
+      coins_after:  coinsAfter
+    };
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
