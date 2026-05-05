@@ -1,18 +1,53 @@
-import express from 'express';
-import auth from '../middleware/authMiddleware.js';
-import pool from '../config/db.js';
+import { Router }                  from 'express';
+import { saveScore, getLevels }    from '../services/gameService.js';
+import authMiddleware              from '../middleware/authMiddleware.js';
+import { validateFields }          from '../middleware/validateMiddleware.js';
 
-const router = express.Router();
+const router = Router();
 
-router.post('/finish', auth, async (req, res) => {
-  const { score, coins_collected, level_id } = req.body;
-
-  await pool.query(`
-    INSERT INTO scores(user_id, level_id, score, coins_collected, completed)
-    VALUES ($1,$2,$3,$4,TRUE)
-  `, [req.user.id, level_id, score, coins_collected]);
-
-  res.json({ success: true });
+// GET /api/game/levels — lista de niveles disponibles
+router.get('/levels', authMiddleware, async (req, res, next) => {
+  try {
+    const levels = await getLevels();
+    res.json(levels);
+  } catch (err) {
+    next(err);
+  }
 });
+
+// POST /api/game/finish — guardar resultado de una partida
+router.post(
+  '/finish',
+  authMiddleware,
+  validateFields('levelId', 'score'),
+  async (req, res, next) => {
+    try {
+      const {
+        levelId,
+        score,
+        coinsCollected = 0,
+        completed      = false,
+        timeSeconds    = null,
+        isMultiplayer  = false,
+        roomId         = null
+      } = req.body;
+
+      const result = await saveScore({
+        userId:        req.user.id,
+        levelId:       parseInt(levelId),
+        score:         parseInt(score),
+        coinsCollected: Math.min(parseInt(coinsCollected) || 0, 3), // máximo 3 monedas
+        completed,
+        timeSeconds,
+        isMultiplayer,
+        roomId
+      });
+
+      res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 export default router;

@@ -1,40 +1,119 @@
 /* =============================================================================
-   GEODASH — frontend/src/index.css
+   GeoDash — index.css
    Estilos base globales
 ============================================================================= */
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+/* Reset */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin:     0;
+  padding:    0;
+}
+
+/* Base */
+html {
+  font-size:   16px;
+  scroll-behavior: smooth;
+}
 
 body {
-    font-family: 'Segoe UI', sans-serif;
-    background: #0a0a0f;
-    color: #ffffff;
-    min-height: 100vh;
+  font-family:      'Segoe UI', system-ui, -apple-system, sans-serif;
+  background-color: #0a0a0f;
+  color:            #ffffff;
+  min-height:       100vh;
+  line-height:      1.5;
+  -webkit-font-smoothing:  antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-a { color: inherit; text-decoration: none; }
+/* Tipografía */
+h1 { font-size: 2rem;   font-weight: 700; }
+h2 { font-size: 1.5rem; font-weight: 600; }
+h3 { font-size: 1.2rem; font-weight: 600; }
+p  { line-height: 1.6; }
 
+a {
+  color:           inherit;
+  text-decoration: none;
+}
+
+/* Inputs */
+input, textarea, select {
+  width:         100%;
+  padding:       10px 14px;
+  border-radius: 8px;
+  border:        1.5px solid #2a2a3e;
+  background:    #1a1a2e;
+  color:         #ffffff;
+  font-size:     15px;
+  font-family:   inherit;
+  outline:       none;
+  transition:    border-color 0.2s;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: #6c63ff;
+}
+
+input::placeholder {
+  color: #555570;
+}
+
+/* Botones */
 button {
-    cursor: pointer;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 20px;
-    font-size: 15px;
-    font-weight: 600;
-    transition: opacity 0.2s, transform 0.1s;
+  cursor:        pointer;
+  border:        none;
+  border-radius: 8px;
+  padding:       10px 20px;
+  font-size:     15px;
+  font-weight:   600;
+  font-family:   inherit;
+  transition:    opacity 0.15s, transform 0.1s;
 }
-button:hover   { opacity: 0.85; }
-button:active  { transform: scale(0.97); }
 
-input {
-    width: 100%;
-    padding: 10px 14px;
-    border-radius: 8px;
-    border: 1.5px solid #333;
-    background: #1a1a2e;
-    color: #fff;
-    font-size: 15px;
-    outline: none;
-    transition: border-color 0.2s;
+button:hover:not(:disabled) {
+  opacity: 0.88;
 }
-input:focus { border-color: #6c63ff; }
+
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor:  not-allowed;
+}
+
+/* Scrollbar personalizada */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a0a0f;
+}
+
+::-webkit-scrollbar-thumb {
+  background:    #2a2a3e;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #6c63ff;
+}
+
+/* Canvas de Phaser — evita scroll al jugar */
+canvas {
+  display: block;
+  outline: none;
+}
+
+/* Utilidades */
+.text-center { text-align: center; }
+.text-muted  { color: #888899; }
+.text-accent { color: #6c63ff; }
+.text-gold   { color: #f4a261; }
+.text-green  { color: #2a9d8f; }
+.text-danger { color: #e63946; }

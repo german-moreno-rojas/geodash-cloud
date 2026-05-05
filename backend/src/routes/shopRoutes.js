@@ -1,26 +1,49 @@
-import express from 'express';
-import auth from '../middleware/authMiddleware.js';
+import { Router }                       from 'express';
 import { getSkins, buySkin, equipSkin } from '../services/shopService.js';
+import authMiddleware                   from '../middleware/authMiddleware.js';
 
-const router = express.Router();
+const router = Router();
 
-router.get('/skins', auth, async (req, res) => {
-  const data = await getSkins(req.user.id);
-  res.json(data);
-});
-
-router.post('/skins/buy/:id', auth, async (req, res) => {
+// GET /api/shop/skins — catálogo completo marcando owned y equipped por usuario
+router.get('/skins', authMiddleware, async (req, res, next) => {
   try {
-    const skin = await buySkin(req.user.id, req.params.id);
-    res.json({ skin });
-  } catch (e) {
-    res.status(400).json({ error: e.message });
+    const skins = await getSkins(req.user.id);
+    res.json(skins);
+  } catch (err) {
+    next(err);
   }
 });
 
-router.post('/skins/equip/:id', auth, async (req, res) => {
-  await equipSkin(req.user.id, req.params.id);
-  res.json({ success: true });
+// POST /api/shop/skins/buy/:id — comprar una skin
+router.post('/skins/buy/:id', authMiddleware, async (req, res, next) => {
+  try {
+    const skinId = parseInt(req.params.id);
+
+    if (isNaN(skinId)) {
+      return res.status(400).json({ error: 'ID de skin inválido' });
+    }
+
+    const result = await buySkin(req.user.id, skinId);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/shop/skins/equip/:id — equipar una skin que ya posees
+router.post('/skins/equip/:id', authMiddleware, async (req, res, next) => {
+  try {
+    const skinId = parseInt(req.params.id);
+
+    if (isNaN(skinId)) {
+      return res.status(400).json({ error: 'ID de skin inválido' });
+    }
+
+    const result = await equipSkin(req.user.id, skinId);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
 });
 
 export default router;

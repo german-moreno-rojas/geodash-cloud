@@ -1,24 +1,38 @@
-import express from 'express';
+import { Router } from 'express';
 import { register, login } from '../services/authService.js';
+import { validateFields, validatePassword } from '../middleware/validateMiddleware.js';
 
-const router = express.Router();
+const router = Router();
 
-router.post('/register', async (req, res) => {
-  try {
-    const data = await register(req.body);
-    res.json(data);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
+// POST /api/auth/register
+router.post(
+  '/register',
+  validateFields('username', 'email', 'password'),
+  validatePassword,
+  async (req, res, next) => {
+    try {
+      const { username, email, password } = req.body;
+      const result = await register({ username, email, password });
+      res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
   }
-});
+);
 
-router.post('/login', async (req, res) => {
-  try {
-    const data = await login(req.body);
-    res.json(data);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
+// POST /api/auth/login
+router.post(
+  '/login',
+  validateFields('username', 'password'),
+  async (req, res, next) => {
+    try {
+      const { username, password } = req.body;
+      const result = await login({ username, password });
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
   }
-});
+);
 
 export default router;

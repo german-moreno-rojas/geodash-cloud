@@ -1,16 +1,13 @@
-// =============================================================================
-//  GEODASH — frontend/src/socket/rankingEvents.js
-//  Suscripción al ranking en tiempo real
-// =============================================================================
+import socket from './socket.js';
 
-import socket from './socket';
-
-// Solicitar el ranking actual y suscribirse a actualizaciones
+// Solicitar ranking actual y suscribirse a actualizaciones en tiempo real
+// El servidor emite 'ranking:update' cada vez que alguien termina una partida
 export const subscribeRanking = (callback) => {
-    socket.emit('subscribe_ranking');
-    socket.on('ranking:update', callback);
+  socket.emit('subscribe_ranking');
+  socket.on('ranking:update', callback);
 };
 
+// Remover listener al desmontar RankingPage — evita memory leaks
 export const unsubscribeRanking = () => {
-    socket.off('ranking:update');
+  socket.off('ranking:update');
 };
